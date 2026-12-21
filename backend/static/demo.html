@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conversation demo</title>
+<style>body{max-width:38rem;margin:8vh auto;padding:1rem;font:17px/1.6 system-ui;color:#183c40;background:#f1f7f5}textarea{box-sizing:border-box;width:100%;font:inherit;border:1px solid #49847e;border-radius:10px;padding:1rem}button{background:#175f58;color:white;padding:.7rem 1rem;border:0;border-radius:8px;font:inherit}p{white-space:pre-wrap}button:disabled{opacity:.5}</style>
+<h1>Conversation demo</h1>
+<p>Use fictional examples only. Messages go to an AI provider. This demo cannot provide medical care.</p>
+<section id="log" aria-live="polite"></section>
+<form><label for="query">Your message</label>
+<textarea id="query" required maxlength="1000">I have a presentation tomorrow.</textarea>
+<button>Send</button> <button type="button" id="reset">Clear conversation</button></form>
+<p id="status" role="status"></p>
+<script>
+const q=document.querySelector('textarea'), logBox=document.querySelector('section'), notice=document.querySelector('#status');
+let token;
+async function send(clear){
+ if(clear && !token)return;
+ const question=q.value.trim();
+ if(!clear && !question)return;
+ const controls=document.querySelectorAll('button,textarea');
+ controls.forEach(x=>x.disabled=true);
+ notice.textContent='Working…';
+ try{
+  const r=await fetch(clear?'/clear_conversation':'/ask_mental_health_agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_name:'Demo',query:clear?'':question,conversation_token:token})});
+  if(!r.ok)throw Error();
+  const data=await r.json();
+  if(clear){token=undefined;logBox.replaceChildren();q.value='';}
+  else{
+   token=data.conversation_token;
+   const p=document.createElement('p');
+   p.textContent='You · '+question+'\nAssistant · '+data.response;
+   logBox.append(p);q.value='';
+  }
+  notice.textContent=clear?'Local history cleared.':'';
+ }catch{notice.textContent='Request failed. Check the local backend.';}
+ finally{controls.forEach(x=>x.disabled=false);q.focus();}
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();send(false)};
+document.querySelector('#reset').onclick=()=>send(true);
+</script></html>
