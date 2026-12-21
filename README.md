@@ -1,16 +1,17 @@
-# Mental Health Chatbot
+# Mental Health Bot
 
-This is a mental health support chatbot built using Flask and Langchain, powered by Google Generative AI (Gemini) and LangSmith for tracing and tracking conversations. The chatbot is designed to offer supportive and informative responses to mental health queries while encouraging users to seek professional help when necessary.
+A local Flask and Gemini prototype for supportive conversation and draft summaries. Use fictional examples only. This project has no clinical validation.
 
-## Features
-- **AI-powered Responses**: The chatbot generates thoughtful, empathetic, and informative responses to users' mental health queries using a generative language model.
-- **Conversation History**: The bot stores conversations and provides summaries for better understanding of past interactions.
-- **Conversation Management**: Clear or view conversation summaries as needed.
-- **Flask Backend**: A simple API interface built using Flask to handle user queries and manage conversation history.
-- **SQLite Database**: Stores conversation history securely to be accessed for providing context in future interactions.
-- **Cross-Origin Request Handling**: CORS is enabled to allow requests from different domains.
+## Local development
 
-## Installation
+From backend, install dependencies with `python -m pip install -r requirements.txt`. Set GOOGLE_API_KEY and LANGSMITH_API_KEY in a local .env file and run `python app.py`. Keep the service on localhost. Review provider tracing before use.
 
-### Prerequisites
-Ensure you have Python 3.7 or higher installed.
+## API walkthrough
+
+1. POST JSON `{"user_name":"Demo","query":"I have a presentation tomorrow."}` to /ask_mental_health_agent.
+2. Keep the returned conversation_token private. Include it in the next JSON body alongside user_name and query. Ask “What am I preparing for?” to check continuity.
+3. POST the conversation_token in a JSON object to /clear_conversation. Reusing the old token starts an empty conversation.
+
+The backend retains up to three exchanges per token in memory across at most 100 conversations. Restarting clears local history. Clearing local memory does not delete provider logs. Clients that send only user_id receive independent replies. Open http://127.0.0.1:5000/demo for the included local client. It keeps the token in page memory. The separate frontend submodule is unchanged.
+
+Run `python -m unittest test_conversation` in backend for offline storage tests. The separate /generate_health_report endpoint generates a draft from the supplied fields.

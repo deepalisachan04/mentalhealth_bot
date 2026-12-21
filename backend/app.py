@@ -1,6 +1,5 @@
 import os
 import logging
-import uuid
 from flask import Flask, request, jsonify
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain.schema import AIMessage, HumanMessage
@@ -8,7 +7,7 @@ from langchain.prompts import PromptTemplate
 from langsmith import Client, traceable
 from dotenv import load_dotenv
 from flask_cors import CORS
-from langchain.memory import ConversationBufferMemory
+from conversation import Conversations
 
 # Step 1: Load API keys from .env file
 load_dotenv()
@@ -58,20 +57,18 @@ class MentalHealthAgent:
     def __init__(self):
         self.client = client
         self.llm = llm
-        self.memory = {}
+        self.memory = Conversations()
 
     @traceable(client=client)
-    def answer_user_query(self, user_id, user_name, query):
-        if user_id not in self.memory:
-            self.memory[user_id] = ConversationBufferMemory(memory_key="conversation", return_messages=True)
+    def answer_user_query(self, user_id, user_name, query, history):
 
         prompt = mental_health_prompt.format(user_name=user_name, query=query)
         message = HumanMessage(content=prompt)
-        response = self.llm.invoke([message])
+        response = self.llm.invoke(history + [message])
 
         if isinstance(response, AIMessage):
             response_content = response.content.strip()
-            self.memory[user_id].save_context({"input": message.content}, {"output": response_content})
+            self.memory.remember(user_id, message, response)
             response_content += " 💖 Feel free to ask me anything, I'm here for you!"
             return response_content
         else:
@@ -91,14 +88,17 @@ class MentalHealthAgent:
             return "Failed to generate the health report. Please try again."
 
     def clear_conversation(self, user_id):
-        if user_id in self.memory:
-            del self.memory[user_id]
+        self.memory.clear(user_id)
 
 # Global instance of MentalHealthAgent
 mental_health_agent = MentalHealthAgent()
 
 # Step 6: Initialize Flask API
 app = Flask(__name__)
+@app.get("/demo")
+def demo():
+    return app.send_static_file("demo.html")
+
 
 # Add CORS for all routes and methods
 CORS(app, resources={r"/*": {"origins": "*"}})
@@ -109,12 +109,12 @@ CORS(app, resources={r"/*": {"origins": "*"}})
 @app.route('/ask_mental_health_agent', methods=['POST'])
 def ask_mental_health_agent():
     data = request.json
-    user_id = data.get('user_id', str(uuid.uuid4()))
+    user_id, history = mental_health_agent.memory.start_turn(data.get("conversation_token"))
     user_name = data['user_name']
     query = data['query']
 
-    response = mental_health_agent.answer_user_query(user_id, user_name, query)
-    return jsonify({"response": response})
+    response = mental_health_agent.answer_user_query(user_id, user_name, query, history)
+    return jsonify({"response": response, "conversation_token": user_id})
 
 # Generate health report
 @app.route('/generate_health_report', methods=['POST'])
@@ -133,14 +133,14 @@ def generate_health_report():
 @app.route('/clear_conversation', methods=['POST'])
 def clear_conversation():
     data = request.json
-    user_id = data.get('user_id')
+    user_id = data.get("conversation_token")
 
     if not user_id:
-        return jsonify({"error": "user_id is required"}), 400
+        return jsonify({"error": "conversation_token is required"}), 400
 
     mental_health_agent.clear_conversation(user_id)
     return jsonify({"message": "Conversation log cleared successfully."})
 
 # Step 8: Run the Flask application
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=False)
