@@ -2,3 +2,11 @@
 .env
 .env.*
 !.env.example
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.db
+*.db-*
+filtered_report.xlsx
+report_*.pdf
