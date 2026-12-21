@@ -1,6 +1,6 @@
 # Mental Health Bot
 
-**[Try the scripted conversation memory demo](https://deepali-sachan-projects.lushjaguar512.chatgpt.site/#conversation)**
+**[Try the scripted conversation memory demo](https://deepalisachan04.github.io/#conversation)**
 
 A local Flask and Gemini prototype for supportive conversation and draft summaries. Use fictional examples only. This project has no clinical validation.
 
